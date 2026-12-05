@@ -95,6 +95,28 @@ app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 
+// ==========================================
+// ROOT HEALTH CHECK
+// ==========================================
+
+app.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "D'Tarang Backend is running successfully!",
+  });
+});
+
+// ==========================================
+// API HEALTH CHECK
+// ==========================================
+
+app.get("/api/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "D'Tarang API is healthy!",
+  });
+});
+
 // Error handling
 app.use(notFound);
 app.use(errorHandler);
