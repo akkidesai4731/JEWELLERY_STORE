@@ -1,6 +1,8 @@
 import dotenv from "dotenv";
 dotenv.config();
 
+const app = express();
+
 import app from "./src/app.js";
 import connectDB from "./src/config/db.js";
 
@@ -11,7 +13,7 @@ async function startServer() {
     // Connect to MongoDB before starting the server
     await connectDB();
 
-    app.listen(PORT, () => {
+    app.listen(PORT, "0.0.0.0", () => {
       console.log(`D'Tarang API running on http://localhost:${PORT}`);
     });
   } catch (error) {
