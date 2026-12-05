@@ -1,0 +1,5 @@
+@import "tailwindcss";
+
+/* Explicitly scan the React project files */
+@source "../index.html";
+@source "./**/*.{js,jsx,ts,tsx}";
