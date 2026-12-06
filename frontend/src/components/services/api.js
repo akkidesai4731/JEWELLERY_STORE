@@ -14,6 +14,7 @@ api.interceptors.request.use(
     const token = localStorage.getItem("dtarang_customer_token");
 
     if (token) {
+      config.headers = config.headers || {};
       config.headers.Authorization = `Bearer ${token}`;
     }
 
