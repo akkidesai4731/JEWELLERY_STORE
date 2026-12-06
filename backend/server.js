@@ -26,16 +26,19 @@ const allowedOrigins = [
   "http://localhost:5174",
   "http://127.0.0.1:5173",
   "http://127.0.0.1:5174",
-
   process.env.FRONTEND_URL,
   process.env.ADMIN_URL,
 ].filter(Boolean);
 
 // ==========================================
-// SECURITY AND CORS
+// SECURITY HEADERS
 // ==========================================
 
 app.use(helmet());
+
+// ==========================================
+// CORS CONFIGURATION
+// ==========================================
 
 app.use(
   cors({
@@ -44,10 +47,19 @@ app.use(
         return callback(null, true);
       }
 
-      console.log("Blocked CORS origin:", origin);
+      console.error("Blocked CORS origin:", origin);
 
       return callback(new Error(`CORS blocked this origin: ${origin}`));
     },
+    credentials: true,
+  }),
+);
+
+// Handle preflight requests
+app.options(
+  "*",
+  cors({
+    origin: allowedOrigins,
     credentials: true,
   }),
 );
@@ -119,10 +131,19 @@ app.use("/api/upload", uploadRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 
 // ==========================================
-// ERROR HANDLING
+// 404 HANDLER
 // ==========================================
 
 app.use(notFound);
+
+// ==========================================
+// GLOBAL ERROR HANDLER
+// ==========================================
+
 app.use(errorHandler);
+
+// ==========================================
+// EXPORT EXPRESS APP
+// ==========================================
 
 export default app;
