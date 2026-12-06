@@ -9,20 +9,20 @@ import rateLimit from "express-rate-limit";
 // All paths are relative to backend/src/app.js
 // ==========================================
 
-import authRoutes from "./routes/authRoutes.js";
-import productRoutes from "./routes/productRoutes.js";
-import categoryRoutes from "./routes/categoryRoutes.js";
-import orderRoutes from "./routes/orderRoutes.js";
-import customerRoutes from "./routes/customerRoutes.js";
-import dashboardRoutes from "./routes/dashboardRoutes.js";
-import uploadRoutes from "./routes/uploadRoutes.js";
-import wishlistRoutes from "./routes/wishlistRoutes.js";
+import authRoutes from "./src/routes/authRoutes.js";
+import productRoutes from "./src/routes/productRoutes.js";
+import categoryRoutes from "./src/routes/categoryRoutes.js";
+import orderRoutes from "./src/routes/orderRoutes.js";
+import customerRoutes from "./src/routes/customerRoutes.js";
+import dashboardRoutes from "./src/routes/dashboardRoutes.js";
+import uploadRoutes from "./src/routes/uploadRoutes.js";
+import wishlistRoutes from "./src/routes/wishlistRoutes.js";
 
 // ==========================================
 // ERROR HANDLER IMPORTS
 // ==========================================
 
-import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
+import { notFound, errorHandler } from "./src/middleware/errorMiddleware.js";
 
 // ==========================================
 // EXPRESS APPLICATION
