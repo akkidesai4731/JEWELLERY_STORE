@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 
 import {
   ChevronDown,
@@ -22,9 +22,7 @@ export default function Collection() {
   const { category } = useParams();
 
   const [products, setProducts] = useState([]);
-
   const [loading, setLoading] = useState(true);
-
   const [error, setError] = useState("");
 
   const [sort, setSort] = useState("popular");
@@ -35,49 +33,84 @@ export default function Collection() {
 
   const [maxPrice, setMaxPrice] = useState(250000);
 
-  // Synchronize category with URL
+  // ==========================================
+  // SYNCHRONIZE CATEGORY WITH URL
+  // ==========================================
+
   useEffect(() => {
     setSelectedCategories(
       category ? [decodeURIComponent(category).toLowerCase()] : [],
     );
   }, [category]);
 
-  // Fetch products from MongoDB
-  const fetchProducts = async () => {
+  // ==========================================
+  // FETCH PRODUCTS FROM BACKEND / MONGODB
+  // ==========================================
+
+  const fetchProducts = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await api.get("/products?limit=50&sort=newest");
+      const response = await api.get("/products", {
+        params: {
+          limit: 50,
+          sort: "newest",
+        },
+      });
+
+      console.log("D'Tarang Products API Response:", response.data);
 
       const productList = getProductsFromResponse(response)
         .map(normalizeProduct)
         .filter(
           (product) =>
+            product &&
             product.id &&
             product.name &&
-            product.price >= 0 &&
+            Number(product.price) >= 0 &&
             product.isActive !== false,
         );
+
+      console.log("Normalized Products:", productList);
 
       setProducts(productList);
     } catch (err) {
       console.error("Collection products error:", err);
 
-      setError(
-        err.response?.data?.message ||
-          "Unable to load products. Please check your connection.",
-      );
+      console.error("Backend error response:", err.response?.data);
+
+      setProducts([]);
+
+      if (err.response) {
+        setError(
+          err.response.data?.message ||
+            `Server error: ${err.response.status}. Please try again.`,
+        );
+      } else if (err.request) {
+        setError(
+          "Unable to connect to the jewellery store server. Please check your connection.",
+        );
+      } else {
+        setError(err.message || "Unable to load products. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  // ==========================================
+  // LOAD PRODUCTS
+  // ==========================================
 
   useEffect(() => {
     fetchProducts();
-  }, []);
+  }, [fetchProducts]);
 
-  // Dynamic categories from database
+  // ==========================================
+  // DYNAMIC CATEGORIES
+  // ==========================================
+
   const categories = useMemo(() => {
     const defaultCategories = [
       "Necklaces",
@@ -97,14 +130,17 @@ export default function Collection() {
     );
   }, [products]);
 
-  // Filter and sort products
+  // ==========================================
+  // FILTER AND SORT PRODUCTS
+  // ==========================================
+
   const visibleProducts = useMemo(() => {
     let result = products.filter((product) => {
       const matchesCategory =
         selectedCategories.length === 0 ||
         selectedCategories.includes(product.category?.toLowerCase());
 
-      const matchesPrice = product.price <= maxPrice;
+      const matchesPrice = Number(product.price) <= maxPrice;
 
       return matchesCategory && matchesPrice;
     });
@@ -116,17 +152,20 @@ export default function Collection() {
     }
 
     if (sort === "low") {
-      result = [...result].sort((a, b) => a.price - b.price);
+      result = [...result].sort((a, b) => Number(a.price) - Number(b.price));
     }
 
     if (sort === "high") {
-      result = [...result].sort((a, b) => b.price - a.price);
+      result = [...result].sort((a, b) => Number(b.price) - Number(a.price));
     }
 
     return result;
   }, [products, selectedCategories, maxPrice, sort]);
 
-  // Toggle category
+  // ==========================================
+  // TOGGLE CATEGORY
+  // ==========================================
+
   const toggleCategory = (name) => {
     const value = name.toLowerCase();
 
@@ -137,16 +176,24 @@ export default function Collection() {
     );
   };
 
-  // Clear filters
+  // ==========================================
+  // CLEAR FILTERS
+  // ==========================================
+
   const clearFilters = () => {
     setSelectedCategories([]);
     setMaxPrice(250000);
     setSort("popular");
   };
 
+  // ==========================================
+  // PAGE UI
+  // ==========================================
+
   return (
     <div className="collection-page">
-      {/* Collection Banner */}
+      {/* COLLECTION BANNER */}
+
       <div className="collection-banner">
         <div className="container">
           <p className="eyebrow">D'TARANG EDIT</p>
@@ -164,14 +211,16 @@ export default function Collection() {
       </div>
 
       <div className="container collection-layout">
-        {/* Filters */}
+        {/* FILTER SIDEBAR */}
+
         <aside className="filters">
           <div className="filter-heading">
             <h3>Filter By</h3>
             <SlidersHorizontal size={17} />
           </div>
 
-          {/* Category Filter */}
+          {/* CATEGORY FILTER */}
+
           <div className="filter-group">
             <h4>Category</h4>
 
@@ -188,7 +237,8 @@ export default function Collection() {
             ))}
           </div>
 
-          {/* Price Filter */}
+          {/* PRICE FILTER */}
+
           <div className="filter-group">
             <h4>Price Range</h4>
 
@@ -209,7 +259,8 @@ export default function Collection() {
             </div>
           </div>
 
-          {/* Clear Filters */}
+          {/* CLEAR FILTERS */}
+
           <button
             type="button"
             className="clear-filters"
@@ -219,9 +270,11 @@ export default function Collection() {
           </button>
         </aside>
 
-        {/* Product Results */}
+        {/* PRODUCT RESULTS */}
+
         <section className="collection-results">
-          {/* Toolbar */}
+          {/* TOOLBAR */}
+
           <div className="results-toolbar">
             <p>
               Showing <strong>{visibleProducts.length}</strong> pieces
@@ -240,7 +293,8 @@ export default function Collection() {
             </label>
           </div>
 
-          {/* Loading */}
+          {/* LOADING */}
+
           {loading && (
             <div className="empty-state">
               <LoaderCircle className="animate-spin mx-auto mb-3" size={30} />
@@ -249,7 +303,8 @@ export default function Collection() {
             </div>
           )}
 
-          {/* Error */}
+          {/* ERROR */}
+
           {!loading && error && (
             <div className="empty-state">
               <h3>Unable to load collection</h3>
@@ -267,7 +322,8 @@ export default function Collection() {
             </div>
           )}
 
-          {/* Products */}
+          {/* PRODUCTS */}
+
           {!loading && !error && visibleProducts.length > 0 && (
             <div className="product-grid collection-grid">
               {visibleProducts.map((product) => (
@@ -276,7 +332,8 @@ export default function Collection() {
             </div>
           )}
 
-          {/* Empty State */}
+          {/* EMPTY STATE */}
+
           {!loading && !error && visibleProducts.length === 0 && (
             <div className="empty-state">
               <h3>No pieces found</h3>
