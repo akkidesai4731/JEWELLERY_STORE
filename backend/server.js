@@ -1,149 +1,43 @@
-import express from "express";
-import cors from "cors";
-import helmet from "helmet";
-import morgan from "morgan";
-import rateLimit from "express-rate-limit";
+import dotenv from "dotenv";
 
-import authRoutes from "./src/routes/authRoutes.js";
-import productRoutes from "./src/routes/productRoutes.js";
-import categoryRoutes from "./src/routes/categoryRoutes.js";
-import orderRoutes from "./src/routes/orderRoutes.js";
-import customerRoutes from "./src/routes/customerRoutes.js";
-import dashboardRoutes from "./src/routes/dashboardRoutes.js";
-import uploadRoutes from "./src/routes/uploadRoutes.js";
-import wishlistRoutes from "./src/routes/wishlistRoutes.js";
+dotenv.config();
 
-import { notFound, errorHandler } from "./src/middleware/errorMiddleware.js";
+console.log("================================");
+console.log("DTARANG BACKEND STARTING");
+console.log("================================");
 
-const app = express();
+async function startServer() {
+  try {
+    console.log("STEP 1: Importing database config...");
 
-// ==========================================
-// ALLOWED FRONTEND ORIGINS
-// ==========================================
+    const { default: connectDB } = await import("./src/config/db.js");
 
-const allowedOrigins = [
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "http://127.0.0.1:5173",
-  "http://127.0.0.1:5174",
-  process.env.FRONTEND_URL,
-  process.env.ADMIN_URL,
-].filter(Boolean);
+    console.log("STEP 2: Importing Express application...");
 
-// ==========================================
-// SECURITY HEADERS
-// ==========================================
+    const { default: app } = await import("./src/app.js");
 
-app.use(helmet());
+    console.log("STEP 3: Connecting to MongoDB...");
 
-// ==========================================
-// CORS CONFIGURATION
-// ==========================================
+    await connectDB();
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
+    console.log("STEP 4: MongoDB connected.");
 
-      console.error("Blocked CORS origin:", origin);
+    const PORT = process.env.PORT || 8000;
 
-      return callback(new Error(`CORS blocked this origin: ${origin}`));
-    },
-    credentials: true,
-  }),
-);
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log("================================");
+      console.log("DTARANG BACKEND STARTED");
+      console.log(`PORT: ${PORT}`);
+      console.log("================================");
+    });
+  } catch (error) {
+    console.error("================================");
+    console.error("BACKEND STARTUP FAILED");
+    console.error(error);
+    console.error("================================");
 
-// Handle preflight requests
-app.options(
-  "*",
-  cors({
-    origin: allowedOrigins,
-    credentials: true,
-  }),
-);
-
-// ==========================================
-// BODY PARSERS
-// ==========================================
-
-app.use(express.json({ limit: "1mb" }));
-app.use(express.urlencoded({ extended: true }));
-
-// ==========================================
-// REQUEST LOGGING
-// ==========================================
-
-if (process.env.NODE_ENV !== "production") {
-  app.use(morgan("dev"));
+    process.exit(1);
+  }
 }
 
-// ==========================================
-// API RATE LIMITING
-// ==========================================
-
-app.use(
-  "/api",
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 300,
-    standardHeaders: "draft-7",
-    legacyHeaders: false,
-  }),
-);
-
-// ==========================================
-// ROOT HEALTH CHECK
-// ==========================================
-
-app.get("/", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "D'Tarang Backend is running successfully!",
-    timestamp: new Date().toISOString(),
-  });
-});
-
-// ==========================================
-// API HEALTH CHECK
-// ==========================================
-
-app.get("/api/health", (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "D'Tarang API is healthy!",
-    timestamp: new Date().toISOString(),
-  });
-});
-
-// ==========================================
-// API ROUTES
-// ==========================================
-
-app.use("/api/auth", authRoutes);
-app.use("/api/products", productRoutes);
-app.use("/api/categories", categoryRoutes);
-app.use("/api/orders", orderRoutes);
-app.use("/api/customers", customerRoutes);
-app.use("/api/dashboard", dashboardRoutes);
-app.use("/api/upload", uploadRoutes);
-app.use("/api/wishlist", wishlistRoutes);
-
-// ==========================================
-// 404 HANDLER
-// ==========================================
-
-app.use(notFound);
-
-// ==========================================
-// GLOBAL ERROR HANDLER
-// ==========================================
-
-app.use(errorHandler);
-
-// ==========================================
-// EXPORT EXPRESS APP
-// ==========================================
-
-export default app;
+startServer();
